@@ -1,13 +1,18 @@
 {
   "name": "node-mcp-server",
   "version": "1.0.0",
-  "type": "module",
-  "main": "server.js",
+  "private": true,
   "scripts": {
-    "start": "node server.js"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "zod": "^4.0.0"
+    "@modelcontextprotocol/server": "^2.0.0",
+    "mcp-handler": "^2.5.0",
+    "next": "^16.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.2.0"
   }
 }
