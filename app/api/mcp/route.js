@@ -1,5 +1,6 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
+import { protect } from "@/lib/auth.js";
 
 const handler = createMcpHandler((server) => {
 
@@ -65,31 +66,6 @@ const handler = createMcpHandler((server) => {
     );
 
 });
-
-function authenticate(request) {
-    const token = process.env.MCP_TOKEN;
-
-    if (!token) {
-        return false;
-    }
-
-    return request.headers.get("authorization") === `Bearer ${token}`;
-}
-
-function protect(handler) {
-    return async (request, ...args) => {
-        if (!authenticate(request)) {
-            return new Response("Unauthorized", {
-                status: 401,
-                headers: {
-                    "WWW-Authenticate": "Bearer"
-                }
-            });
-        }
-
-        return handler(request, ...args);
-    };
-}
 
 export const GET = protect(handler);
 export const POST = protect(handler);
