@@ -1,6 +1,6 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
-import { protect } from "@/lib/auth.js";
+import { protect } from "@/lib/auth.js";            
 
 const handler = createMcpHandler((server) => {
 
