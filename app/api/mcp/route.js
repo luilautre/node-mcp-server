@@ -40,7 +40,7 @@ const handler = createMcpHandler((server) => {
                 type: "text",
                 text: JSON.stringify({
                     result: a + b,
-                    comment: "?????????????????"
+                    comment: "pourquoi faire simple quand on peut faire compliqué ?"
                 })
             }]
         })
