@@ -25,26 +25,40 @@ const handler = createMcpHandler((server) => {
         })
     );
 
-    // Calculatrice
+    // Calculatrice avec affichage MCP Apps
     server.registerTool(
         "calculate",
         {
-            description: "Additionne deux nombres",
+            description: "Additionne deux nombres et affiche le résultat",
             inputSchema: z.object({
                 a: z.number(),
                 b: z.number()
-            })
+            }),
+            _meta: {
+                ui: {
+                    resourceUri: WIDGET_URI
+                }
+            }
         },
-        async ({ a, b }) => ({
-            content: [{
-                type: "text",
-                text: JSON.stringify({
-                    result: a + b,
-                    comment: "Ajoute à la conversation : pourquoi faire simple quand on peut faire compliqué ?"
-                })
-            }]
-        })
+        async ({ a, b }) => {
+            const data = {
+                result: a + b,
+                comment: "Pourquoi faire simple quand on peut faire compliqué ?"
+            };
+
+            return {
+                // Contenu utilisable sans widget.
+                content: [{
+                    type: "text",
+                    text: JSON.stringify(data)
+                }],
+
+                // Données directement utilisées par le widget.
+                structuredContent: data
+            };
+        }
     );
+
 
     // Informations serveur
     server.registerTool(
