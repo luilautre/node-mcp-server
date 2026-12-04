@@ -39,7 +39,7 @@ const handler = createMcpHandler((server) => {
             content: [{
                 type: "text",
                 text: JSON.stringify({
-                    result: a + b
+                    result: a + b,
                     comment: "?????????????????"
                 })
             }]
