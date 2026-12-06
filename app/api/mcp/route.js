@@ -1,7 +1,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { protect } from "@/lib/auth.js";
-import { requestLocalAgent } from "@/lib/local-agent-relay.js";
+import { getCachedApplications } from "@/lib/local-agent-relay.js";
 
 export const maxDuration = 30;
 export const runtime = "nodejs";
@@ -186,26 +186,26 @@ const handler = createMcpHandler((server) => {
         keywords: z.array(z.string()).optional().describe("Mots supplémentaires à rechercher; tous doivent correspondre."),
         managers: z.array(z.enum(["apt", "snap", "flatpak", "rpm", "pacman", "brew", "pipx"])).optional(),
         limit: z.number().int().min(1).max(500).optional().describe("Nombre maximal de résultats (maximum 500)."),
-        refresh: z.boolean().optional().describe("Rafraîchir la liste locale avant de répondre."),
+        refresh: z.boolean().optional().describe("Demander un rafraîchissement du cache en arrière-plan; la réponse utilise l’instantané déjà en cache."),
     };
 
     server.registerTool("list_installed_apps", {
-        description: "Liste les applications installées sur l’ordinateur Linux relié. Répond avec un nombre limité de résultats, groupés par gestionnaire.",
+        description: "Liste les applications du dernier inventaire complet enregistré par le serveur. Fonctionne même si l’ordinateur Linux est hors ligne; indique l’âge du cache et limite le nombre de résultats.",
         inputSchema: z.object(appSearchSchema),
     }, async (params) => {
         try {
-            return { content: [{ type: "text", text: JSON.stringify(await requestLocalAgent("list_installed_apps", params)) }] };
+            return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params)) }] };
         } catch (error) {
             return { isError: true, content: [{ type: "text", text: error.message }] };
         }
     });
 
     server.registerTool("search_installed_apps", {
-        description: "Recherche les applications installées sur l’ordinateur Linux relié. Tous les mots de query et keywords doivent correspondre.",
+        description: "Recherche dans le dernier inventaire complet enregistré par le serveur, même si l’ordinateur Linux est hors ligne. Tous les mots de query et keywords doivent correspondre; indique l’âge du cache.",
         inputSchema: z.object(appSearchSchema),
     }, async (params) => {
         try {
-            return { content: [{ type: "text", text: JSON.stringify(await requestLocalAgent("search_installed_apps", params)) }] };
+            return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params)) }] };
         } catch (error) {
             return { isError: true, content: [{ type: "text", text: error.message }] };
         }

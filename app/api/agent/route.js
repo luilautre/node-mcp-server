@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { saveAgentResult, takeAgentTask } from "@/lib/local-agent-relay.js";
+import { saveAgentResult, saveInventorySnapshot, takeAgentTask } from "@/lib/local-agent-relay.js";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -33,6 +33,18 @@ export async function POST(request) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
         log("agent_invalid_body", {}, "warn");
         return Response.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    if (body.action === "inventory") {
+        const requestId = typeof body.requestId === "string" && body.requestId.length <= 100 ? body.requestId : undefined;
+        try {
+            const saved = await saveInventorySnapshot(body.inventory, { requestId });
+            log("agent_inventory_received", { requestId, durationMs: Date.now() - started, cachedAt: saved.cachedAt, collectedAt: saved.collectedAt });
+            return Response.json({ ok: true, ...saved });
+        } catch (error) {
+            log("agent_inventory_rejected", { requestId, errorName: error.name, durationMs: Date.now() - started }, "error");
+            return Response.json({ error: "Could not cache inventory" }, { status: 400 });
+        }
     }
 
     if (body.action === "result") {
