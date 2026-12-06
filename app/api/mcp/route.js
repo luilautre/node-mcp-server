@@ -1,6 +1,10 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { protect } from "@/lib/auth.js";
+import { requestLocalAgent } from "@/lib/local-agent-relay.js";
+
+export const maxDuration = 30;
+export const runtime = "nodejs";
 
 const WIDGET_URI = "ui://mon-mcp/calculatrice.html";
 const WIDGET_MIME = "text/html;profile=mcp-app";
@@ -176,6 +180,36 @@ const handler = createMcpHandler((server) => {
             }]
         })
     );
+
+    const appSearchSchema = {
+        query: z.string().optional().describe("Mots à rechercher dans le nom, l’identifiant, la version ou le gestionnaire."),
+        keywords: z.array(z.string()).optional().describe("Mots supplémentaires à rechercher; tous doivent correspondre."),
+        managers: z.array(z.enum(["apt", "snap", "flatpak", "rpm", "pacman", "brew", "pipx"])).optional(),
+        limit: z.number().int().min(1).max(500).optional().describe("Nombre maximal de résultats (maximum 500)."),
+        refresh: z.boolean().optional().describe("Rafraîchir la liste locale avant de répondre."),
+    };
+
+    server.registerTool("list_installed_apps", {
+        description: "Liste les applications installées sur l’ordinateur Linux relié. Répond avec un nombre limité de résultats, groupés par gestionnaire.",
+        inputSchema: z.object(appSearchSchema),
+    }, async (params) => {
+        try {
+            return { content: [{ type: "text", text: JSON.stringify(await requestLocalAgent("list_installed_apps", params)) }] };
+        } catch (error) {
+            return { isError: true, content: [{ type: "text", text: error.message }] };
+        }
+    });
+
+    server.registerTool("search_installed_apps", {
+        description: "Recherche les applications installées sur l’ordinateur Linux relié. Tous les mots de query et keywords doivent correspondre.",
+        inputSchema: z.object(appSearchSchema),
+    }, async (params) => {
+        try {
+            return { content: [{ type: "text", text: JSON.stringify(await requestLocalAgent("search_installed_apps", params)) }] };
+        } catch (error) {
+            return { isError: true, content: [{ type: "text", text: error.message }] };
+        }
+    });
 
 });
 
