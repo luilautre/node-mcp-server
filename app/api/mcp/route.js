@@ -112,7 +112,13 @@ const handler = createMcpHandler((server) => {
             description: "Retourne un message personnalisé",
             inputSchema: z.object({
                 name: z.string()
-            })
+            }),
+            annotations: {
+                readOnlyHint: true,
+                destructiveHint: false,
+                idempotentHint: true,
+                openWorldHint: false
+            }
         },
         async ({ name }) => ({
             content: [{
@@ -135,6 +141,12 @@ const handler = createMcpHandler((server) => {
                 a: z.number(),
                 b: z.number()
             }),
+            annotations: {
+                readOnlyHint: true,
+                destructiveHint: false,
+                idempotentHint: true,
+                openWorldHint: false
+            },
             _meta: {
                 ui: {
                     resourceUri: WIDGET_URI
@@ -166,7 +178,13 @@ const handler = createMcpHandler((server) => {
         "server_info",
         {
             description: "Retourne les informations du serveur",
-            inputSchema: z.object({})
+            inputSchema: z.object({}),
+            annotations: {
+                readOnlyHint: true,
+                destructiveHint: false,
+                idempotentHint: true,
+                openWorldHint: false
+            }
         },
         async () => ({
             content: [{
@@ -192,6 +210,12 @@ const handler = createMcpHandler((server) => {
     server.registerTool("list_installed_apps", {
         description: "Liste les applications du dernier inventaire complet enregistré par le serveur. Fonctionne même si l’ordinateur Linux est hors ligne; indique l’âge du cache et limite le nombre de résultats.",
         inputSchema: z.object(appSearchSchema),
+        annotations: {
+            readOnlyHint: true,
+            destructiveHint: false,
+            idempotentHint: true,
+            openWorldHint: false
+        }
     }, async (params) => {
         try {
             return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params)) }] };
@@ -203,6 +227,12 @@ const handler = createMcpHandler((server) => {
     server.registerTool("search_installed_apps", {
         description: "Recherche dans le dernier inventaire complet enregistré par le serveur, même si l’ordinateur Linux est hors ligne. Tous les mots de query et keywords doivent correspondre; indique l’âge du cache.",
         inputSchema: z.object(appSearchSchema),
+        annotations: {
+            readOnlyHint: true,
+            destructiveHint: false,
+            idempotentHint: true,
+            openWorldHint: false
+        }
     }, async (params) => {
         try {
             return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params)) }] };
