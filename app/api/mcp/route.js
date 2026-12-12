@@ -1,6 +1,6 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
-import { protect } from "@/lib/auth.js";
+import { getCurrentUserId, protect } from "@/lib/auth.js";
 import { getCachedApplications } from "@/lib/local-agent-relay.js";
 
 export const maxDuration = 30;
@@ -218,7 +218,7 @@ const handler = createMcpHandler((server) => {
         }
     }, async (params) => {
         try {
-            return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params)) }] };
+            return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params, getCurrentUserId())) }] };
         } catch (error) {
             return { isError: true, content: [{ type: "text", text: error.message }] };
         }
@@ -235,7 +235,7 @@ const handler = createMcpHandler((server) => {
         }
     }, async (params) => {
         try {
-            return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params)) }] };
+            return { content: [{ type: "text", text: JSON.stringify(await getCachedApplications(params, getCurrentUserId())) }] };
         } catch (error) {
             return { isError: true, content: [{ type: "text", text: error.message }] };
         }

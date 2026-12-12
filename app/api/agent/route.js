@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { authenticateAgentRequest } from "@/lib/auth.js";
 import { saveAgentResult, saveInventorySnapshot, takeAgentTask } from "@/lib/local-agent-relay.js";
 
 export const runtime = "nodejs";
@@ -9,21 +9,14 @@ function log(event, fields = {}, level = "info") {
     console.log(JSON.stringify({ time: new Date().toISOString(), level, component: "local-apps-agent-api", event, ...fields }));
 }
 
-function authorized(request) {
-    const expected = process.env.LOCAL_AGENT_TOKEN;
-    const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    if (!expected || !supplied) return false;
-    const expectedBytes = Buffer.from(expected);
-    const suppliedBytes = Buffer.from(supplied);
-    return expectedBytes.length === suppliedBytes.length && timingSafeEqual(expectedBytes, suppliedBytes);
-}
-
 export async function POST(request) {
     const started = Date.now();
-    if (!authorized(request)) {
+    const identity = await authenticateAgentRequest(request);
+    if (!identity) {
         log("agent_auth_rejected", { method: request.method, path: "/api/agent" }, "warn");
         return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const userId = identity.userId;
     let body;
     try { body = await request.json(); }
     catch {
@@ -38,7 +31,7 @@ export async function POST(request) {
     if (body.action === "inventory") {
         const requestId = typeof body.requestId === "string" && body.requestId.length <= 100 ? body.requestId : undefined;
         try {
-            const saved = await saveInventorySnapshot(body.inventory, { requestId });
+            const saved = await saveInventorySnapshot(body.inventory, { requestId, userId });
             log("agent_inventory_received", { requestId, durationMs: Date.now() - started, cachedAt: saved.cachedAt, collectedAt: saved.collectedAt });
             return Response.json({ ok: true, ...saved });
         } catch (error) {
@@ -53,7 +46,7 @@ export async function POST(request) {
             return Response.json({ error: "Invalid id" }, { status: 400 });
         }
         try {
-            await saveAgentResult(body.id, { result: body.result, error: body.error });
+            await saveAgentResult(body.id, { result: body.result, error: body.error }, userId);
             const data = body.result;
             log("agent_result_saved", {
                 requestId: body.id,
@@ -80,7 +73,7 @@ export async function POST(request) {
     while (Date.now() < deadline) {
         polls += 1;
         try {
-            const task = await takeAgentTask();
+            const task = await takeAgentTask(userId);
             if (task) {
                 const parsed = JSON.parse(task);
                 log("agent_task_delivered", { requestId: parsed.id, method: parsed.method, polls, durationMs: Date.now() - started });
